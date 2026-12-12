@@ -113,11 +113,10 @@ public static class DateTimeExtension
 
         int whole = WholeQuartersBetween(from, to);
         System.DateTime start = from.AddMonths(whole * 3);
-        System.DateTime end = start.AddMonths(3);
-
         if (start == to)
             return whole;
 
+        System.DateTime end = from.AddMonths((whole + 1) * 3);
         // fraction of the next quarter interval
         double frac = (to - start).Ticks / (double)(end - start).Ticks;
         return whole + frac;
@@ -137,11 +136,10 @@ public static class DateTimeExtension
 
         int whole = WholeYearsBetween(from, to);
         System.DateTime start = from.AddYears(whole);
-        System.DateTime end = start.AddYears(1);
-
         if (start == to)
             return whole;
 
+        System.DateTime end = from.AddYears(whole + 1);
         // fraction of the next year interval
         double frac = (to - start).Ticks / (double)(end - start).Ticks;
         return whole + frac;
@@ -161,11 +159,10 @@ public static class DateTimeExtension
 
         int whole = WholeMonthsBetween(from, to);
         System.DateTime start = from.AddMonths(whole);
-        System.DateTime end = start.AddMonths(1);
-
         if (start == to)
             return whole;
 
+        System.DateTime end = from.AddMonths(whole + 1);
         // fraction of the next month interval
         double frac = (to - start).Ticks / (double)(end - start).Ticks;
         return whole + frac;

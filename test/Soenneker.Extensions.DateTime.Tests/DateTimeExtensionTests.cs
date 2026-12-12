@@ -9,6 +9,16 @@ namespace Soenneker.Extensions.DateTime.Tests;
 public class DateTimeExtensionTests : UnitTest
 {
     [Test]
+    public void Calendar_fractions_keep_the_original_anchor()
+    {
+        var january = new System.DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Utc);
+        DateTimeExtension.MonthsBetween(january, january.AddMonths(2).AddDays(-1)).Should().BeApproximately(1 + 30d / 31, 1e-10);
+        DateTimeExtension.QuartersBetween(january, january.AddMonths(6).AddDays(-1)).Should().BeLessThan(2);
+        var leap = january.AddMonths(1);
+        DateTimeExtension.YearsBetween(leap, leap.AddYears(4).AddDays(-1)).Should().BeLessThan(4);
+    }
+
+    [Test]
     public void Add_nanoseconds_truncates_to_datetime_tick_resolution()
     {
         var value = new System.DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
