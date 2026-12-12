@@ -48,7 +48,7 @@ public static class DateTimeExtension
     /// <example>
     /// <code>
     /// var localTime = new DateTime(2023, 1, 1, 12, 0, 0, DateTimeKind.Local);
-    /// var timeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+    /// var timeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
     /// var utcTime = localTime.ToUtc(timeZoneInfo);
     /// Console.WriteLine(utcTime.Kind); // Outputs "Utc"
     /// Console.WriteLine(utcTime); // Outputs the UTC equivalent of the Eastern Standard Time provided date and time

@@ -41,7 +41,7 @@ public class DateTimeExtensionTests : UnitTest
     [Test]
     public void ToTzOffset_uses_the_supplied_utc_instant_for_dst()
     {
-        TimeZoneInfo easternZone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+        TimeZoneInfo easternZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         var afterDstTransition = new System.DateTime(2023, 3, 12, 7, 30, 0, DateTimeKind.Utc);
 
         TimeSpan result = afterDstTransition.ToTzOffset(easternZone);
@@ -114,7 +114,7 @@ public class DateTimeExtensionTests : UnitTest
     public void Should_ConvertToUtc_FromEasternStandardTime()
     {
         // Arrange
-        TimeZoneInfo easternZone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+        TimeZoneInfo easternZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         var tzTime = new System.DateTime(2023, 3, 10, 12, 0, 0); // Before DST starts in 2023
         var expectedUtcTime = new System.DateTime(2023, 3, 10, 17, 0, 0, DateTimeKind.Utc); // EST is UTC-5
 
@@ -129,7 +129,7 @@ public class DateTimeExtensionTests : UnitTest
     public void Should_HandleDaylightSavingTime_ForEasternTime()
     {
         // Arrange
-        TimeZoneInfo easternZone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+        TimeZoneInfo easternZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         var tzTime = new System.DateTime(2023, 3, 13, 12, 0, 0); // After DST starts in 2023
         var expectedUtcTime = new System.DateTime(2023, 3, 13, 16, 0, 0, DateTimeKind.Utc); // EDT is UTC-4
 
@@ -144,7 +144,7 @@ public class DateTimeExtensionTests : UnitTest
     public void Should_ConvertToUtc_FromArizonaTimeZone()
     {
         // Arizona does not observe DST
-        TimeZoneInfo arizonaZone = TimeZoneInfo.FindSystemTimeZoneById("US Mountain Standard Time");
+        TimeZoneInfo arizonaZone = TimeZoneInfo.FindSystemTimeZoneById("America/Phoenix");
         var tzTime = new System.DateTime(2023, 3, 10, 12, 0, 0); // Date doesn't matter as much since no DST
         var expectedUtcTime = new System.DateTime(2023, 3, 10, 19, 0, 0, DateTimeKind.Utc); // MST is UTC-7
 
