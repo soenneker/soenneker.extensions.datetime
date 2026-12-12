@@ -569,8 +569,10 @@ public static class DateTimeExtension
     [Pure]
     public static long ToUnixTimeSeconds(this System.DateTime utc)
     {
-        return utc.ToDateTimeOffset()
-                  .ToUnixTimeSeconds();
+        if (utc.Kind == DateTimeKind.Utc)
+            return utc.Ticks / TimeSpan.TicksPerSecond - System.DateTime.UnixEpoch.Ticks / TimeSpan.TicksPerSecond;
+
+        return utc.ToDateTimeOffset().ToUnixTimeSeconds();
     }
 
     /// <summary>
