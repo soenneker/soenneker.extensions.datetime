@@ -10,6 +10,13 @@ namespace Soenneker.Extensions.DateTime;
 /// </summary>
 public static class DateTimeExtensionFormat
 {
+    // Round-trip formatting is equivalent to the numeric patterns only for Gregorian dates and a literal colon.
+    private static bool CanUseRoundTrip()
+    {
+        DateTimeFormatInfo format = DateTimeFormatInfo.CurrentInfo;
+        return format.Calendar.GetType() == typeof(GregorianCalendar) && format.TimeSeparator == ":";
+    }
+
     /// <summary><code>hh tt {timezone}</code></summary>
     /// <returns><code>hh tt {timezone}</code>.</returns>
     [Pure]
@@ -27,6 +34,9 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToPreciseFormat(this System.DateTime dateTime)
     {
+        if (CanUseRoundTrip())
+            return System.DateTime.SpecifyKind(dateTime, DateTimeKind.Unspecified).ToString("O", CultureInfo.InvariantCulture);
+
         return dateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffffff");
     }
 
@@ -47,6 +57,9 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToPreciseUtcFormat(this System.DateTime utc)
     {
+        if (CanUseRoundTrip())
+            return System.DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture);
+
         return utc.ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ");
     }
 
@@ -59,7 +72,15 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToIso8601(this System.DateTime utc)
     {
-        return utc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+        if (!CanUseRoundTrip())
+            return utc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+
+        Span<char> buffer = stackalloc char[28];
+        if (!System.DateTime.SpecifyKind(utc, DateTimeKind.Utc).TryFormat(buffer, out _, "O", CultureInfo.InvariantCulture))
+            throw new InvalidOperationException("Unexpected round-trip timestamp length.");
+
+        buffer[23] = 'Z';
+        return new string(buffer[..24]);
     }
 
     /// <summary>
@@ -157,7 +178,16 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToFileName(this System.DateTime dateTime)
     {
-        return dateTime.ToString("yyyy-MM-dd--HH-mm-ss");
+        if (DateTimeFormatInfo.CurrentInfo.Calendar.GetType() != typeof(GregorianCalendar))
+            return dateTime.ToString("yyyy-MM-dd--HH-mm-ss");
+
+        Span<char> buffer = stackalloc char[28];
+        if (!System.DateTime.SpecifyKind(dateTime, DateTimeKind.Unspecified).TryFormat(buffer[1..], out _, "O", CultureInfo.InvariantCulture))
+            throw new InvalidOperationException("Unexpected round-trip timestamp length.");
+
+        buffer.Slice(1, 10).CopyTo(buffer);
+        buffer[10] = buffer[11] = buffer[14] = buffer[17] = '-';
+        return new string(buffer[..20]);
     }
 
     /// <summary>

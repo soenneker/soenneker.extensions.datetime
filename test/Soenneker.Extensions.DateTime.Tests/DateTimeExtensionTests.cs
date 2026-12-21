@@ -164,4 +164,14 @@ public class DateTimeExtensionTests : UnitTest
         // Assert
         utcTime.Should().Be(expectedUtcTime);
     }
+
+    [Test]
+    public void Fractional_months_use_the_original_end_of_month_anchor()
+    {
+        var first = new System.DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Utc);
+        var last = new System.DateTime(2024, 3, 15, 0, 0, 0, DateTimeKind.Utc);
+        double expected = 1 + 15d / 31;
+        DateTimeExtension.MonthsBetween(first, last).Should().Be(expected);
+        DateTimeExtension.MonthsBetween(last, first).Should().Be(expected);
+    }
 }
