@@ -618,7 +618,11 @@ public static class DateTimeExtension
     /// </remarks>
     [Pure]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int ToDateAsInteger(this System.DateTime dateTime) => dateTime.Year * 10000 + dateTime.Month * 100 + dateTime.Day;
+    public static int ToDateAsInteger(this System.DateTime dateTime)
+    {
+        dateTime.Deconstruct(out int year, out int month, out int day);
+        return year * 10000 + month * 100 + day;
+    }
 
     /// <summary>
     /// Calculates the whole hour part of the time zone offset for a given UTC date and time and a specified time zone.
