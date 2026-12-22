@@ -9,6 +9,30 @@ namespace Soenneker.Extensions.DateTime.Tests;
 public class DateTimeExtensionTests : UnitTest
 {
     [Test]
+    public void Clock_labels_respect_custom_separators_and_designators()
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+        try
+        {
+            var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            CultureInfo.CurrentCulture = culture;
+            var value = new System.DateTime(2024, 2, 29, 12, 4, 5, DateTimeKind.Utc);
+            foreach (string separator in new[] { ".", "--", "" })
+            {
+                culture.DateTimeFormat.DateSeparator = separator;
+                culture.DateTimeFormat.TimeSeparator = separator;
+                culture.DateTimeFormat.PMDesignator = "afternoon";
+                value.ToUtcDateTimeFormat().Should().Be(value.ToString("MM/dd/yyyy hh:mm:ss tt UTC", culture));
+                value.ToTzDateFormat(TimeZoneInfo.Utc).Should().Be(value.ToString("MM/dd/yyyy", culture));
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [Test]
     public void Calendar_fractions_keep_the_original_anchor()
     {
         var january = new System.DateTime(2024, 1, 31, 0, 0, 0, DateTimeKind.Utc);
