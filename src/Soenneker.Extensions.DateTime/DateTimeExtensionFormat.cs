@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Diagnostics.Contracts;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using Soenneker.Extensions.TimeZoneInfos;
 
 namespace Soenneker.Extensions.DateTime;
@@ -18,97 +17,13 @@ public static class DateTimeExtensionFormat
         return format.Calendar.GetType() == typeof(GregorianCalendar) && format.TimeSeparator == ":";
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void WritePair(Span<char> destination, int value)
-    {
-        destination[0] = (char)('0' + value / 10);
-        destination[1] = (char)('0' + value % 10);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static string FormatDate(System.DateTime date, char separator)
-    {
-        Span<char> buffer = stackalloc char[10];
-        WriteDate(buffer, date, separator);
-        return new string(buffer);
-    }
-
-    private static void WriteDate(Span<char> buffer, System.DateTime date, char separator)
-    {
-        (int year, int month, int day) = date;
-        WritePair(buffer, month);
-        buffer[2] = buffer[5] = separator;
-        WritePair(buffer[3..], day);
-        WritePair(buffer[6..], year / 100);
-        WritePair(buffer[8..], year % 100);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static string FormatClock(System.DateTime date, string zone, bool includeDate, bool seconds)
-    {
-        DateTimeFormatInfo format = DateTimeFormatInfo.CurrentInfo;
-        if (format.Calendar.GetType() != typeof(GregorianCalendar) ||
-            (includeDate && format.DateSeparator.Length != 1) || (seconds && format.TimeSeparator.Length != 1))
-        {
-            if (seconds)
-                return zone == "UTC" ? date.ToString("MM/dd/yyyy hh:mm:ss tt UTC") :
-                    string.Create(CultureInfo.CurrentCulture, $"{date:MM/dd/yyyy hh:mm:ss tt} {zone}");
-            return includeDate ? string.Create(CultureInfo.CurrentCulture, $"{date:MM/dd/yyyy h tt} {zone}") :
-                string.Create(CultureInfo.CurrentCulture, $"{date:hh tt} {zone}");
-        }
-
-        Span<char> buffer = stackalloc char[20];
-        int pos = 0;
-        if (includeDate)
-        {
-            WriteDate(buffer, date, format.DateSeparator[0]);
-            buffer[10] = ' ';
-            pos = 11;
-        }
-
-        int hour = date.Hour % 12;
-        if (hour == 0) hour = 12;
-        if (seconds || !includeDate || hour >= 10)
-            buffer[pos++] = (char)('0' + hour / 10);
-        buffer[pos++] = (char)('0' + hour % 10);
-        if (seconds)
-        {
-            buffer[pos] = buffer[pos + 3] = format.TimeSeparator[0];
-            WritePair(buffer[(pos + 1)..], date.Minute);
-            WritePair(buffer[(pos + 4)..], date.Second);
-            pos += 6;
-        }
-        buffer[pos++] = ' ';
-        string designator = date.Hour < 12 ? format.AMDesignator : format.PMDesignator;
-        return string.Concat(buffer[..pos], designator, " ", zone);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static string FormatMonth(System.DateTime date, bool abbreviated)
-    {
-        (int year, int month, int day) = date;
-        string name = abbreviated ? DateTimeFormatInfo.InvariantInfo.GetAbbreviatedMonthName(month) : DateTimeFormatInfo.InvariantInfo.GetMonthName(month);
-        Span<char> buffer = stackalloc char[18];
-        name.CopyTo(buffer);
-        int pos = name.Length;
-        buffer[pos++] = ' ';
-        if (abbreviated || day >= 10)
-            buffer[pos++] = (char)('0' + day / 10);
-        buffer[pos++] = (char)('0' + day % 10);
-        buffer[pos++] = ',';
-        buffer[pos++] = ' ';
-        WritePair(buffer[pos..], year / 100);
-        WritePair(buffer[(pos + 2)..], year % 100);
-        return new string(buffer[..(pos + 4)]);
-    }
-
     /// <summary><code>hh tt {timezone}</code></summary>
     /// <returns><code>hh tt {timezone}</code>.</returns>
     [Pure]
     public static string ToHourFormat(this System.DateTime dateTime, TimeZoneInfo timeZoneInfo)
     {
         string abbreviation = timeZoneInfo.ToSimpleAbbreviation();
-        return FormatClock(dateTime, abbreviation, includeDate: false, seconds: false);
+        return string.Create(CultureInfo.CurrentCulture, $"{dateTime:hh tt} {abbreviation}");
     }
 
     /// <summary>
@@ -130,9 +45,7 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToMonthFirstDateFormat(this System.DateTime dateTime)
     {
-        return DateTimeFormatInfo.CurrentInfo.Calendar.GetType() == typeof(GregorianCalendar)
-            ? FormatDate(dateTime, '-')
-            : dateTime.ToString("MM-dd-yyyy");
+        return dateTime.ToString("MM-dd-yyyy");
     }
 
     /// <summary>
@@ -204,11 +117,7 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToTzDateFormat(this System.DateTime utcTime, TimeZoneInfo tzInfo)
     {
-        System.DateTime converted = utcTime.ToTz(tzInfo);
-        DateTimeFormatInfo format = DateTimeFormatInfo.CurrentInfo;
-        return format.Calendar.GetType() == typeof(GregorianCalendar) && format.DateSeparator.Length == 1
-            ? FormatDate(converted, format.DateSeparator[0])
-            : converted.ToString("MM/dd/yyyy");
+        return utcTime.ToTz(tzInfo).ToString("MM/dd/yyyy");
     }
 
     /// <summary>
@@ -223,7 +132,7 @@ public static class DateTimeExtensionFormat
     {
         System.DateTime converted = utcTime.ToTz(tzInfo);
         string abbreviation = tzInfo.ToSimpleAbbreviation();
-        return FormatClock(converted, abbreviation, includeDate: true, seconds: false);
+        return string.Create(CultureInfo.CurrentCulture, $"{converted:MM/dd/yyyy h tt} {abbreviation}");
     }
 
     /// <summary>
@@ -235,7 +144,7 @@ public static class DateTimeExtensionFormat
     public static string ToDateTimeFormatAsTz(this System.DateTime tzTime, TimeZoneInfo tzInfo)
     {
         string abbreviation = tzInfo.ToSimpleAbbreviation();
-        return FormatClock(tzTime, abbreviation, includeDate: true, seconds: true);
+        return string.Create(CultureInfo.CurrentCulture, $"{tzTime:MM/dd/yyyy hh:mm:ss tt} {abbreviation}");
     }
 
     /// <summary>
@@ -247,7 +156,7 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToUtcDateTimeFormat(this System.DateTime utc)
     {
-        return FormatClock(utc, "UTC", includeDate: true, seconds: true);
+        return utc.ToString("MM/dd/yyyy hh:mm:ss tt UTC");
     }
 
     /// <summary>
@@ -296,7 +205,7 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToShortMonthDayYearString(this System.DateTime dateTime)
     {
-        return FormatMonth(dateTime, abbreviated: true);
+        return dateTime.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -314,6 +223,6 @@ public static class DateTimeExtensionFormat
     [Pure]
     public static string ToLongMonthDayYearString(this System.DateTime dateTime)
     {
-        return FormatMonth(dateTime, abbreviated: false);
+        return dateTime.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
     }
 }
